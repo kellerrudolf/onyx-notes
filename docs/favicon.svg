@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32">
+  <!-- Trois lignes, trois niveaux d'indentation : le plan, reduit a son os.
+
+       A FOND PERDU (x de 4.8 a 27.2, y de 6.4 a 25.6). Un favicon qui laisse une
+       marge autour de lui parait deux fois plus petit que ses voisins dans la barre
+       d'onglets : l'ancien losange, dans son cadre noir, se faisait ecraser par
+       VS Code et Obsidian.
+
+       Les trois verts tiennent dans une gamme SERREE (~3:1 de contraste aussi bien
+       sur un onglet sombre #35363a que sur un onglet blanc). Un degrade plus large
+       serait plus joli en grand, mais la barre claire disparaitrait sur fond blanc.
+       C'est l'indentation qui porte la hierarchie, pas la couleur. -->
+  <g stroke-width="5.6" stroke-linecap="round" fill="none">
+    <path d="M4.8 6.4 H27.2" stroke="#72a081"/>
+    <path d="M11.2 16 H27.2" stroke="#6a9879"/>
+    <path d="M17.6 25.6 H27.2" stroke="#618f70"/>
+  </g>
+</svg>
