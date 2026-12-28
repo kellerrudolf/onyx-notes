@@ -120,12 +120,23 @@ const Cell = React.memo(function Cell(p) {
   const t = typeOf(col);
   const ta = useRef(null);
   const formula = isFormula(raw);
-  const text = editing ? draft : cellShown(col, raw, result);
+  /* au repos, les retours à la ligne s'affichent en espaces ; jamais en écriture, sinon ils seraient perdus */
+  const text = editing ? draft : cellShown(col, raw, result).replace(/\n/g, " ");
+  /* comme Notion : une seule ligne au repos ; la cellule en main s'ouvre par-dessus les rangées suivantes,
+     sans les déplacer. --over = ce qui dépasse sous le tableau, sinon son défilement couperait le bas.
+     Elle s'ouvre au relâchement du clic : ouverte dès l'appui, elle cacherait les cellules qu'on veut sélectionner. */
+  const [held, setHeld] = useState(false);
+  const open = editing && !insel && !held;
   useLayoutEffect(() => {
     const el = ta.current;
     if (!el) return;
-    el.style.height = "auto";
+    el.style.height = "";
+    if (!open) return;
     el.style.height = el.scrollHeight + "px";
+    const wrap = el.closest(".tblwrap");
+    const over = el.getBoundingClientRect().bottom - wrap.firstElementChild.getBoundingClientRect().bottom;
+    wrap.style.setProperty("--over", Math.max(0, Math.ceil(over)) + "px");
+    return () => wrap.style.removeProperty("--over");
   });
   const common = {
     "data-r": r, "data-c": c,
@@ -136,7 +147,18 @@ const Cell = React.memo(function Cell(p) {
   };
   const cls = "td" + (insel ? " insel" : "") + (t === "number" || (formula && typeof result === "number") ? " num" : "")
     + (formula && !editing && isError(result) ? " err" : "") + (formula && !editing ? " fx" : "");
-  const down = (e) => p.onCellDown(e, r, c);
+  const down = (e) => {
+    p.onCellDown(e, r, c);
+    if (editing || e.pointerType === "touch") return;
+    setHeld(true);
+    const off = () => {
+      setHeld(false);
+      window.removeEventListener("pointerup", off);
+      window.removeEventListener("pointercancel", off);
+    };
+    window.addEventListener("pointerup", off);
+    window.addEventListener("pointercancel", off);
+  };
   const enter = () => p.onCellEnter(r, c);
 
   /* une colonne passée en « case » garde ses textes : seule une cellule vide, cochée ou « 0 » devient une case
@@ -190,7 +212,7 @@ const Cell = React.memo(function Cell(p) {
   }
   const url = t === "url" && !formula ? safeUrl(raw) : null;
   return (
-    <div className={cls} onPointerDown={down} onPointerEnter={enter}>
+    <div className={cls + " tdtext" + (open ? " open" : "")} onPointerDown={down} onPointerEnter={enter}>
       <textarea
         {...common}
         ref={ta}
@@ -968,11 +990,11 @@ const tableCss = `
    (+, ⋮⋮, case) n'apparaissent qu'au survol, dans la marge à gauche. */
 .tview { position: relative; margin-top: 12px; }
 .tview .tblwrap {
-  position: relative; overflow-x: auto; padding-bottom: 4px;
+  position: relative; overflow-x: auto; padding-bottom: calc(4px + var(--over, 0px)); margin-bottom: calc(-1 * var(--over, 0px));
   margin-left: calc(-1 * var(--gut)); /* la marge des contrôles déborde à gauche : les colonnes restent alignées sur le titre */
 }
 .tview.dragging, .tview.dragging * { cursor: grabbing !important; user-select: none; }
-.tview .tbl { display: grid; min-width: 100%; width: max-content; background: transparent; overflow: clip; }
+.tview .tbl { display: grid; min-width: 100%; width: max-content; background: transparent; overflow-x: clip; }
 .tview .th, .tview .td, .tview .tdend, .tview .thend, .tview .tfoot { border-bottom: 1px solid #2f2f2f; min-width: 0; }
 .tview .th, .tview .td { border-right: 1px solid #2f2f2f; }
 .tview .th, .tview .thend { border-top: 1px solid #2f2f2f; }
@@ -1046,7 +1068,19 @@ const tableCss = `
 .tview .td textarea {
   flex: 1; min-width: 0; display: block; resize: none; overflow: hidden; background: transparent;
   border: none; outline: none; color: #dcddde; font: inherit; font-size: var(--fs-m); line-height: 1.45;
-  padding: 9px 8px; caret-color: var(--accent); white-space: pre-wrap; overflow-wrap: anywhere;
+  padding: 9px 8px; caret-color: var(--accent); white-space: nowrap;
+}
+.tview .tdtext { --cellfs: var(--fs-m); min-height: calc(var(--cellfs) * 1.45 + 18px); }
+.tview .tdtext:not(.open) textarea { clip-path: inset(0 0 9px); }
+.tview .tdtext:not(.open):not(.num) textarea {
+  -webkit-mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+  mask-image: linear-gradient(to right, black calc(100% - 28px), transparent);
+}
+/* au-dessus de la réserve du bas de .tblwrap, sinon le premier clic se perd */
+.tview .tnewrow { position: relative; }
+.tview .td.open textarea {
+  position: absolute; top: 0; left: 0; width: 100%; min-height: 100%; white-space: pre-wrap; overflow-wrap: anywhere;
+  background: #232323; box-shadow: inset 0 0 0 1.5px var(--accent-mid), 0 10px 28px rgba(0, 0, 0, .4);
 }
 .tview .td textarea::placeholder { color: #5e5e5e; }
 .tview .td:focus-within { background: #232323; box-shadow: inset 0 0 0 1.5px var(--accent-mid); z-index: 1; }
@@ -1145,6 +1179,7 @@ const tableCss = `
   .tview .tresize, .tview .tkeys { display: none; }
   .tpop .titem { min-height: 42px; }
   .tview .td textarea, .tview .tddate input, .tpop .ttagin { font-size: 16px; }
+  .tview .tdtext { --cellfs: 16px; }
 }
 `;
 /* pour Board.jsx : ses menus réutilisent .tpop, dont le style vit ici */
