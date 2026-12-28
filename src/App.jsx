@@ -2922,7 +2922,6 @@ export default function OnyxOutliner() {
             onPointerDown={(e) => onSbHold(e, id)}
             onContextMenu={(e) => { if (sbDrag.current) e.preventDefault(); }}
             onClick={() => { if (sbClickBlock.current) return; if (isDoc) openDoc(id); else toggleSbCollapse(id); }}
-            onDoubleClick={() => { setRenameId(id); setRenameVal(rawName); setMenuId(null); setMovePickId(null); }}
           >
             {/* flèche des dossiers à gauche, collée au nom ; un document garde le créneau vide pour l'alignement */}
             <span className="sbslot">{!isDoc && <ChevronRight size={12} className={"sbchev" + (open ? " open" : "")} />}</span>
