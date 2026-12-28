@@ -8,7 +8,7 @@ import {
   RotateCcw, FileUp, ZoomIn, StickyNote,
   Pin, PinOff, GripVertical, ArrowUp, ArrowDown,
   ImagePlus, ExternalLink, Strikethrough, Settings, Home,
-  LayoutDashboard, Sun, Moon, MoonStar, List, Kanban, Menu as MenuIcon,
+  LayoutDashboard, Sun, Moon, Kanban, Menu as MenuIcon,
 } from "lucide-react";
 import { readNotes, writeNotes, saveImage, imageUrl } from "./storage";
 import Canvas from "./Canvas";
@@ -33,7 +33,7 @@ const LIGHT_FIX = `
 .onyx.docked .topbar:not(.notabs)::before { background: #e0e0e0; }
 .onyx.docked .tab.on:first-child { box-shadow: inset 1px 0 0 #e0e0e0; }
 `;
-/* Dynalist : les couleurs seulement, ni police ni formes. Valeurs de son theme_dark.css. */
+/* Sombre, d'après Dynalist : les couleurs seulement, ni police ni formes. Valeurs de son theme_dark.css. */
 const DYNALIST_FIX = `
 .topbar, .topbar.notabs { background: #1a1a1a; }
 .tab:hover { background: #262626; }
@@ -66,7 +66,7 @@ const DYNALIST_FIX = `
 .tagchip.on { background: #003766; color: #eeeeee; }
 .blank::before { filter: grayscale(1); }
 `;
-const themeCss = () => themed(css) + (LIGHT ? paper(LIGHT_FIX) : getTheme() === "dynalist" ? DYNALIST_FIX : "");
+const themeCss = () => themed(css) + (LIGHT ? paper(LIGHT_FIX) : DYNALIST_FIX);
 /* barre d'état du téléphone et fond de page, hors de React */
 const paintChrome = () => {
   try {
@@ -3085,9 +3085,7 @@ export default function OnyxOutliner() {
             <button onClick={() => { setAcctOpen(false); setImportVal(""); setImportErr(false); setImportOpen(true); closeSbOverlay(); }}><Upload size={14} /> Importer</button>
             <div className="sbmenulabel">Thème</div>
             <button className={theme === "dark" ? "on" : ""} onClick={() => { pickTheme("dark"); setAcctOpen(false); }}><Moon size={14} /> Sombre{theme === "dark" && <Check size={14} className="themeon" />}</button>
-            <button className={theme === "night" ? "on" : ""} onClick={() => { pickTheme("night"); setAcctOpen(false); }}><MoonStar size={14} /> Nuit{theme === "night" && <Check size={14} className="themeon" />}</button>
             <button className={theme === "light" ? "on" : ""} onClick={() => { pickTheme("light"); setAcctOpen(false); }}><Sun size={14} /> Clair{theme === "light" && <Check size={14} className="themeon" />}</button>
-            <button className={theme === "dynalist" ? "on" : ""} onClick={() => { pickTheme("dynalist"); setAcctOpen(false); }}><List size={14} /> Dynalist{theme === "dynalist" && <Check size={14} className="themeon" />}</button>
           </div>
         )}
         <div className="sbtree" ref={treeRef}>

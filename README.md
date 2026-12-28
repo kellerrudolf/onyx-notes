@@ -11,7 +11,7 @@ Un outil de notes en listes, gratuit et sans compte.
 - **Des listes** : chaque ligne peut avoir des sous-lignes, une note, une couleur, une case à cocher ou une image.
 - **Des tableaux** : avec des formules, et une vue en colonnes (Kanban).
 - **Un canvas** : une grande page libre où poser des cartes et des flèches. Il se modifie sur ordinateur.
-- **Quatre thèmes** : Sombre, Nuit, Clair et Dynalist.
+- **Deux thèmes** : Sombre et Clair.
 
 Ça marche sur ordinateur et sur téléphone.
 

@@ -6,10 +6,10 @@
    CSS sombre passe donc toute seule en clair : si c'est un gris, rien à faire ; sinon l'ajouter à FIXED.
    Le choix vit sur l'appareil (le téléphone dehors en clair, le PC en sombre). */
 export const THEME_KEY = "onyx-theme";
-/* Quatre thèmes : "night", "dark", "light" et "dynalist". Nuit = d'après Notes d'Apple : le sombre un cran plus noir, page #1b1b1b au
-   lieu de #1e1e1e. Le choix vit sur l'appareil. */
-let THEME = "night";
-try { const v = localStorage.getItem(THEME_KEY); if (["light", "dark", "dynalist"].includes(v)) THEME = v; } catch (e) {}
+/* Deux thèmes : "dark" (Sombre, par défaut : les couleurs du thème sombre de Dynalist) et "light" (Clair).
+   Un appareil réglé sur un ancien thème ("night", "dynalist") passe en Sombre. */
+let THEME = "dark";
+try { if (localStorage.getItem(THEME_KEY) === "light") THEME = "light"; } catch (e) {}
 export const getTheme = () => THEME;
 export const setTheme = (t) => { THEME = t; try { localStorage.setItem(THEME_KEY, t); } catch (e) {} };
 
@@ -91,26 +91,7 @@ const toLight = (cssText) => cssText.replace(COLOR_RX, (x) => tone(x)).replace("
 /* Pour les gris déjà écrits en clair (LIGHT_FIX, fond de page, points du canvas) : seulement la teinte. */
 export const paper = (c) => c.replace(/#([0-9a-f]{2})\1\1\b/gi, (x, h) => greyHex(parseInt(h, 16)));
 
-/* Nuit, calculée elle aussi depuis le CSS sombre : seuls les gris foncés (fonds, bords, v <= 80) baissent
-   de 10 % ; textes et couleurs ne bougent pas. #1e1e1e -> #1b1b1b, le fond mesuré sur Notes. */
-const dim = (v) => (v > 0 && v <= 80 ? Math.round(v * 0.9) : v);
-const nightTone = (c) => {
-  let m = c.match(/^#([0-9a-f]{3}|[0-9a-f]{6})$/i);
-  if (m) {
-    let h = m[1].toLowerCase();
-    if (h.length === 3) h = h.split("").map((x) => x + x).join("");
-    const r = parseInt(h.slice(0, 2), 16), g = parseInt(h.slice(2, 4), 16), b = parseInt(h.slice(4, 6), 16);
-    if (r === g && g === b) { const v = dim(r); return rgbHex(v, v, v); }
-    return c;
-  }
-  m = c.match(/^rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)\s*(?:,\s*([\d.]+)\s*)?\)$/i);
-  if (!m || m[1] !== m[2] || m[2] !== m[3]) return c;
-  const v = dim(+m[1]);
-  return m[4] === undefined ? "rgb(" + v + ", " + v + ", " + v + ")" : "rgba(" + v + ", " + v + ", " + v + ", " + m[4] + ")";
-};
-const toNight = (cssText) => cssText.replace(COLOR_RX, (x) => nightTone(x));
-
-/* Dynalist : chaque gris d'Onyx devient le gris de theme_dark.css qui joue le même rôle (fond, bord, texte),
+/* Sombre : chaque gris d'Onyx devient le gris de theme_dark.css qui joue le même rôle (fond, bord, texte),
    le vert sauge devient son bleu, le surlignage prend ses six couleurs d'étiquette. */
 const DYNALIST_GREYS = [ // [jusqu'à ce gris, couleur Dynalist]
   [32, "#181818"], [43, "#262626"], [57, "#343434"], [79, "#444444"], [105, "#5f5f5f"],
@@ -152,15 +133,15 @@ const dynalistTone = (c) => {
 };
 const toDynalist = (cssText) => cssText.replace(COLOR_RX, (x) => dynalistTone(x));
 
-/* Tout le code est écrit en sombre ; ces fonctions le passent au thème choisi. */
-const SHEETS = { dark: (cssText) => cssText, night: toNight, light: toLight, dynalist: toDynalist };
+/* Le code garde les couleurs d'origine d'Onyx ; ces fonctions les passent au thème choisi. */
+const SHEETS = { dark: toDynalist, light: toLight };
 const sheetCache = new Map();
 export const themed = (cssText) => {
   if (!sheetCache.has(cssText)) sheetCache.set(cssText, {});
   const byTheme = sheetCache.get(cssText);
   return byTheme[THEME] || (byTheme[THEME] = SHEETS[THEME](cssText));
 };
-/* Couleur écrite en dur dans le JS (étiquettes, canvas). La Nuit garde celles du sombre. */
-export const themedColor = (c) => (THEME === "light" ? tone(c) : THEME === "dynalist" ? dynalistTone(c) : c);
-const PAGES = { dark: "#1e1e1e", night: "#1b1b1b", light: paper("#fafafa"), dynalist: "#181818" };
+/* Couleur écrite en dur dans le JS (étiquettes, canvas). */
+export const themedColor = (c) => (THEME === "light" ? tone(c) : dynalistTone(c));
+const PAGES = { dark: "#181818", light: paper("#fafafa") };
 export const pageColor = () => PAGES[THEME];
