@@ -2171,9 +2171,7 @@ export default function OnyxOutliner() {
     setMenuId(null);
     setMovePickId(null);
     closeSbOverlay();
-    /* curseur dans la 1re ligne du doc (pas le titre) ; un tableau ou un canvas n'a pas de ligne → son titre */
-    const firstLine = outl(nd) ? nd.items[nd.rootId].children[0] : null;
-    focusReq.current = { key: firstLine || "title", caret: 0 };
+    focusReq.current = { key: "title", caret: 0 };
   };
 
   const newFolder = (parentId) => {
@@ -2659,13 +2657,30 @@ export default function OnyxOutliner() {
     else if (e.key === "Escape") { el.blur(); }
   };
 
+  /* Échap, ou ⌫ / Suppr dans une note vide : la note se ferme, le curseur remonte au bout du texte (back).
+     Touche maintenue (repeat) ignorée : vider une note ne doit pas entamer la ligne du dessus. */
+  const onNoteKeyDown = (e, back) => {
+    const erase = (e.key === "Backspace" || e.key === "Delete") && !e.target.value && !e.repeat && !e.ctrlKey && !e.metaKey;
+    if (e.key !== "Escape" && !erase) return;
+    e.preventDefault();
+    setNoteEditId(null);
+    focusKey(back, null);
+  };
+
   const onTitleKeyDown = (e) => {
     if (locked) {
       if (e.key === "ArrowDown" && visibleIds[0]) { e.preventDefault(); setActiveId(visibleIds[0]); focusKey(visibleIds[0], 0); }
       return;
     }
     if (e.key === "Enter" && e.shiftKey) { e.preventDefault(); openNote(zoomId); }
-    else if (e.key === "Enter") { e.preventDefault(); addChild(true); }
+    else if (e.key === "Enter") {
+      e.preventDefault();
+      /* page neuve : on descend dans sa 1re ligne vide au lieu d'en créer une seconde */
+      const f = items[items[zoomId].children[0]];
+      const blank = f && !f.text && !f.note && !f.children.length && !(f.imgs || []).length;
+      if (blank && refs.current[f.id]) { setActiveId(f.id); focusKey(f.id, 0); }
+      else addChild(true);
+    }
     else if (e.key === "ArrowDown" && e.target.selectionStart === e.target.value.length) {
       if (visibleIds[0]) { e.preventDefault(); setActiveId(visibleIds[0]); focusKey(visibleIds[0], 0); }
     }
@@ -2789,9 +2804,7 @@ export default function OnyxOutliner() {
               readOnly={locked}
               onFocus={() => setActiveId(id)}
               onChange={(e) => { grow(e.target); setNote(id, e.target.value); }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") { e.preventDefault(); setNoteEditId(null); focusKey(id, null); }
-              }}
+              onKeyDown={(e) => onNoteKeyDown(e, id)}
               onBlur={() => setNoteEditId((c) => (c === id ? null : c))}
             />
           </div>
@@ -3226,9 +3239,7 @@ export default function OnyxOutliner() {
               value={zoomNode.note}
               readOnly={locked}
               onChange={(e) => { grow(e.target); setNote(zoomId, e.target.value); }}
-              onKeyDown={(e) => {
-                if (e.key === "Escape") { e.preventDefault(); setNoteEditId(null); focusKey("title", null); }
-              }}
+              onKeyDown={(e) => onNoteKeyDown(e, "title")}
               onBlur={() => setNoteEditId((c) => (c === zoomId ? null : c))}
             />
           </div>
