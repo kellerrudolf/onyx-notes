@@ -201,9 +201,10 @@ function OnyxImg({ path, className, alt }) {
 
 /* Remesurer une zone passe par une hauteur nulle : la page raccourcit un instant. Avec un long pavé à l'écran
    et la page descendue, le navigateur remontait alors au début du pavé sans jamais redescendre.
-   On remet donc la position de la page telle qu'elle était avant la mesure. */
+   On remet donc la position de la page telle qu'elle était avant la mesure.
+   Seulement pour les <textarea> : un <input> (titre du canvas) s'écrase à 8 px et y reste. */
 const grow = (el) => {
-  if (!el) return;
+  if (!el || el.tagName !== "TEXTAREA") return;
   const y = window.scrollY;
   el.style.height = "0px";
   el.style.height = el.scrollHeight + "px";
@@ -1326,7 +1327,7 @@ export default function OnyxOutliner() {
     else delete refs.current[key];
   };
 
-  /* les cellules sont des <input> : pas de grow(), qui ne vaut que pour les <textarea> */
+  /* titre du canvas : un <input>, sa hauteur ne se calcule pas */
   const bindPlain = (key) => (el) => {
     if (el) refs.current[key] = el;
     else delete refs.current[key];
