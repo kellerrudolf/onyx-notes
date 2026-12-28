@@ -41,7 +41,7 @@ const DYNALIST_FIX = `
 .tab.on::before { background: radial-gradient(circle at 0 0, transparent 13.5px, #343434 14px); }
 .tab.on::after { background: radial-gradient(circle at 100% 0, transparent 13.5px, #343434 14px); }
 .onyx.docked .topbar:not(.notabs)::after { background: radial-gradient(circle at 100% 100%, transparent 15.6px, #262626 16.1px, #262626 16.9px, #1a1a1a 17.4px); }
-.hamburger.lockon, .sbmenu .themeon { color: #008aff; }
+.sbmenu .themeon { color: #008aff; }
 .sbmain { color: #cacaca; }
 .sbmain svg, .sbrow.on svg { color: #a7a7a7; }
 .sbrow:hover { background: #003766; }
@@ -321,7 +321,7 @@ function buildSeedDoc() {
     node("Tout s'enregistre tout seul, dans ce navigateur et nulle part ailleurs.", "Pas de compte. Tes notes ne passent pas d'un appareil à l'autre, et si tu effaces les données du navigateur, elles partent avec."),
     node("Au-dessus du titre d'un document : la date et l'heure de sa dernière modification.", "Elle apparaît dès ta première modification."),
     node("Ctrl+Z annule et Ctrl+Maj+Z rétablit, sur tout (⌘ sur Mac)."),
-    node("Le cadenas en haut passe en lecture seule : rien ne se modifie par erreur.", "Pratique sur téléphone : le clavier ne s'ouvre plus."),
+    node("Le cadenas, à côté de la roue des réglages, passe en lecture seule : rien ne se modifie par erreur.", "Pratique sur téléphone : le clavier ne s'ouvre plus."),
     node("La roue crantée : thème clair, exporter et importer tes notes.", "Exporte-les de temps en temps : c'est ta sauvegarde. Les images n'y sont pas."),
   ]);
   const yours = node("À toi", "Efface tout ce qui précède quand tu n'en as plus besoin.", [
@@ -674,7 +674,6 @@ export default function OnyxOutliner() {
   const [sbOpen, setSbRaw] = useState(() => {
     try { return localStorage.getItem(SB_KEY) === "1"; } catch (e) { return false; }
   });
-  const [flash, setFlash] = useState(false);
   const [sel, setSel] = useState([]);        // sélection de lignes entières
   const [dragSel, setDragSel] = useState(false);
   const [trashOpen, setTrashOpen] = useState(false);
@@ -686,7 +685,6 @@ export default function OnyxOutliner() {
   const sbDrop = useRef(null);   // { parent, before }
   const rowEls = useRef({});
   const treeRef = useRef(null);
-  const flashTimer = useRef(null);
   const tableApi = useRef(null); // le tableau (Table.jsx) : focusFirst() depuis le titre
   const dragFrom = useRef(null);
   const dragging = useRef(false);
@@ -883,9 +881,6 @@ export default function OnyxOutliner() {
     if (!loaded.current || !data) return;
     clearTimeout(saveTimer.current);
     if (!save()) return;
-    setFlash(true);
-    clearTimeout(flashTimer.current);
-    flashTimer.current = setTimeout(() => setFlash(false), 1400);
   };
 
   /* raccourcis globaux : ⌘K/⌘P switcher, ⌘Z/⌘⇧Z/⌘Y undo-redo, Esc ferme les modals */
@@ -1062,6 +1057,8 @@ export default function OnyxOutliner() {
      couleur, sinon une bande couleur de page coiffe le cadre. Couleur lue à
      l'écran : elle suit seule les thèmes. */
   const framed = docked;
+  /* ordi, sans onglets : la barre du haut ne porte plus rien, elle s'efface et la page monte (28/12/2026) */
+  const slim = deskMouse && tabs.length < 2;
   useEffect(() => {
     const el = document.querySelector(framed ? ".topbar" : ".onyx");
     const m = document.querySelector('meta[name="theme-color"]');
@@ -2996,12 +2993,12 @@ export default function OnyxOutliner() {
 
   return (
     <div
-      className={"onyx" + (docked ? " docked" : "") + (framed ? " tabbed" : "") + (dragSel ? " dragsel" : "") + (isCanvas ? " cvmode" : "")}>
+      className={"onyx" + (docked ? " docked" : "") + (framed ? " tabbed" : "") + (dragSel ? " dragsel" : "") + (isCanvas ? " cvmode" : "") + (slim ? " slimtop" : "")}>
       <style>{themeCss()}</style>
 
       {/* une seule rangée : plus de recherche ni de ligne au-dessus des onglets.
           Le bouton du panneau vit dans le panneau ; panneau fermé, il revient ici, sinon plus rien ne le rouvre au doigt. */}
-      <div className={"topbar" + (tabs.length > 1 || framed ? "" : " notabs")}>
+      <div className={"topbar" + (tabs.length > 1 || framed ? "" : " notabs") + (slim ? " slim" : "")}>
       <header>
         {!sbOpen && (
           <button className="hamburger" aria-label="Documents" title="Documents (⌘B)" onClick={() => setSbOpen(true)}>
@@ -3035,27 +3032,11 @@ export default function OnyxOutliner() {
         <button className="hamburger swbtn" title="Quick switcher (⌘K)" onClick={() => { setSwQ(""); setSwIdx(0); setSwitcherOpen(true); }}>
           <Command size={16} />
         </button>
-        <button
-          className={"hamburger" + (locked ? " lockon" : "")}
-          title={locked ? "Déverrouiller l'édition" : "Verrouiller (mode lecture)"}
-          onClick={toggleLock}
-        >
-          {locked ? <Lock size={16} /> : <Unlock size={16} />}
-        </button>
-        <div className={"save " + saveState + (flash ? " flash" : "")} title="Sauvegarde automatique (⌘S pour forcer)">
-          <span className="dot" />
-          {/* les deux mots sont superposés, un seul visible : la place reste la même, rien ne bouge
-              dans la barre à chaque frappe. L'erreur, elle, doit se voir. */}
-          {saveState === "error" ? <span className="lbl">Erreur de sauvegarde</span> : (
-            <span className="lbl swap">
-              <span className={saveState === "saving" ? "on" : ""}>Enregistrement…</span>
-              <span className={saveState !== "saving" ? "on" : ""}>Sauvegardé</span>
-            </span>
-          )}
-        </div>
       </header>
       <div className="tabthumb" ref={tabThumbRef} />
       </div>
+      {/* l'enregistrement ne s'affiche que s'il échoue : sinon des notes se perdraient sans bruit */}
+      {saveState === "error" ? <div className="alertbar" role="alert">Erreur de sauvegarde : tes dernières modifications ne sont pas enregistrées sur cet appareil</div> : null}
 
       {sbOpen && !isDock && (
         <div className="scrim" onClick={() => { setSbOpen(false); setMenuId(null); setMovePickId(null); }} />
@@ -3072,6 +3053,9 @@ export default function OnyxOutliner() {
             {/* au doigt le canvas est en lecture seule : en créer un vide ne servirait à rien */}
             {!touchOnly && <button onClick={() => newDoc(null, "canvas")} title="Nouveau canvas"><LayoutDashboard size={15} /></button>}
             <button ref={acctBtnRef} className={acctOpen ? "on" : ""} onClick={() => setAcctOpen((o) => !o)} title="Réglages" aria-expanded={acctOpen}><Settings size={15} /></button>
+            <button className={locked ? "on" : ""} onClick={toggleLock} title={locked ? "Déverrouiller l'édition" : "Verrouiller (mode lecture)"} aria-pressed={locked}>
+              {locked ? <Lock size={15} /> : <Unlock size={15} />}
+            </button>
           </div>
           <button className="hamburger on" aria-label="Fermer le panneau" title="Fermer le panneau (⌘B)" onClick={() => { setSbOpen(false); setMenuId(null); setMovePickId(null); }}>
             <PanelLeft size={17} />
@@ -3502,6 +3486,18 @@ header {
   min-height: 46px; padding: 0 12px 0 8px;
 }
 
+/* ordi, sans onglets : panneau ouvert, il reste un filet de cadre où se pose le coin arrondi de la page ;
+   panneau fermé, plus de barre du tout, seulement son bouton, posé dans la marge. */
+.topbar.slim header { min-height: 8px; padding: 0; }
+.topbar.slim .tabbar, .topbar.slim .tabthumb { display: none; }
+.topbar.slim.notabs { height: 0; border-top: none; box-shadow: none; background: transparent; }
+.topbar.slim.notabs header { position: absolute; top: 9px; left: 8px; min-height: 0; }
+.topbar.slim.notabs .hamburger { background: #1e1e1e; }
+.onyx.slimtop.cvmode:not(.docked) .cvtitle { left: 48px; max-width: calc(100% - 62px); }
+
+/* fenêtre étroite : le bouton tomberait sur le titre */
+@media (max-width: 860px) { .onyx.slimtop:not(.docked):not(.cvmode) main { padding-top: 48px; } }
+
 /* ---------- onglets ---------- */
 .tabbar {
   flex: 1; min-width: 0; align-self: stretch;
@@ -3570,28 +3566,15 @@ header {
   color: #a9a9a9; padding: 6px; border-radius: var(--r);
 }
 .hamburger:hover { background: #2a2a2a; color: var(--accent); }
-.hamburger.lockon { color: var(--accent); background: var(--accent-surface); }
 .hamburger.on { color: var(--accent); }
 .xbtn { background: none; border: none; color: #777; cursor: pointer; padding: 0; display: flex; }
 .xbtn:hover { color: var(--accent); }
-/* Sauvegarde : discrète. Gris d'aide, petit point vert éteint ; pendant
-   l'enregistrement le point respire au lieu de virer au jaune, et le mot change sans changer de place. */
-.save {
-  margin-left: auto; display: flex; align-items: center; gap: 6px;
-  font-size: var(--fs-xs); color: #767676; white-space: nowrap;
-  padding: 4px 8px; border-radius: var(--r);
-  border: 1px solid transparent; transition: border-color .25s, color .25s;
+/* échec de l'enregistrement ou de la synchro : le seul moment où ils se montrent */
+.alertbar {
+  position: fixed; top: calc(56px + env(safe-area-inset-top)); right: 12px; z-index: 32; max-width: calc(100vw - 24px);
+  background: #382b2b; border: 1px solid #d35c5c; border-radius: var(--r-lg); color: #e08a8a;
+  font-size: var(--fs-s); line-height: 1.4; text-align: left; padding: 9px 12px; box-shadow: 0 6px 24px rgba(0, 0, 0, .45);
 }
-.save .dot { width: 6px; height: 6px; border-radius: 50%; background: #5f8f74; transition: background .2s; }
-.save.saving .dot { animation: savebreath 1s ease-in-out infinite alternate; }
-@keyframes savebreath { from { opacity: 1; } to { opacity: .3; } }
-.save.error { color: #e08a8a; }
-.save.error .dot { background: #d35c5c; }
-.save .lbl.swap { display: inline-grid; }
-.save .lbl.swap > span { grid-area: 1 / 1; visibility: hidden; text-align: right; }
-.save .lbl.swap > span.on { visibility: visible; }
-/* ⌘S : confirmation visible, sinon rien ne dit que le raccourci a fait quelque chose */
-.save.flash { color: #9fdcbc; border-color: rgba(76, 175, 125, .45); }
 
 .scrim { position: fixed; inset: 0; background: rgba(0, 0, 0, .45); z-index: 39; }
 .sidebar {
@@ -4187,8 +4170,6 @@ button.gfold:hover { color: var(--accent-hi); background: var(--accent-surface-2
 
 @media (max-width: 540px) {
   main { padding: 16px 12px 140px; }
-  .save .lbl, .save .lbl.swap { display: none; }
-  .save.error .lbl { display: inline; }
   .foot .hint { display: none; }
   /* écran étroit : la gouttière mangerait la moitié de la ligne */
   .gutter { flex: 0 0 52px; }
@@ -4356,6 +4337,7 @@ button.gfold:hover svg, .row.packedrow button.gfold svg { background: var(--acce
   .hamburger, .sbactions button, .sbunpin, .sbmore, .trow button {
     min-width: 40px; min-height: 40px; align-items: center; justify-content: center;
   }
+  .sbactions button { min-width: 36px; }
   .xbtn { min-width: 32px; min-height: 32px; align-items: center; justify-content: center; }
   .sbrow { min-height: 44px; }
   .sbmain { font-size: var(--fs-l); padding-top: 10px; padding-bottom: 10px; }
