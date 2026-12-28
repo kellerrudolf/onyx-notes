@@ -966,7 +966,7 @@ export default TableView;
 const tableCss = `
 /* Style Notion : pas de cadre, des filets fins, les contrôles d'une ligne
    (+, ⋮⋮, case) n'apparaissent qu'au survol, dans la marge à gauche. */
-.tview { position: relative; }
+.tview { position: relative; margin-top: 12px; }
 .tview .tblwrap {
   position: relative; overflow-x: auto; padding-bottom: 4px;
   margin-left: calc(-1 * var(--gut)); /* la marge des contrôles déborde à gauche : les colonnes restent alignées sur le titre */

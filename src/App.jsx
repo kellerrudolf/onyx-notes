@@ -2858,7 +2858,8 @@ export default function OnyxOutliner() {
           <Kanban size={14} /> Kanban
         </button>
       </div>
-      <div className="divider" />
+      {/* le tableau a déjà son filet du haut : le trait ne sert qu'au kanban */}
+      {doc.view === "board" && <div className="divider" />}
       {doc.view === "board" ? (
         <BoardView
           key={data.activeDoc}
